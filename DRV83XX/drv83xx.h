@@ -1,21 +1,21 @@
 /* USER CODE BEGIN Header */
 /**
  ******************************************************************************
- * File Name          :  drv_DRV835X.h
- * Description        :  DRV835X driver 
+ * File Name          :  drv_DRV83XX.h
+ * Description        :  DRV83XX driver 
  ******************************************************************************
  * @attention
  *
 * COPYRIGHT:    Copyright (c) 2025
-* CREATED BY:   ming fei.tang
-* DATE:         January 04th, 2025
+* CREATED BY:   Baseline
+* DATE:         October 22th, 2025
  ******************************************************************************
  */
 /* USER CODE END Header */
  
 /* Includes ------------------------------------------------------------------*/
-#ifndef DRV835X_H
-#define DRV835X_H
+#ifndef DRV83XX_H
+#define DRV83XX_H
  
 #ifdef _cplusplus
 extern "C"
@@ -329,17 +329,16 @@ typedef struct
 /**************************************************************/
 typedef struct
 {
-    Drv_Cfg drvCfg_obj;
-    Drv_CSA drvCsa_obj;
-    Drv_OCP drvOcp_obj;
-    
+    Fault_StatusReg1  faultStatusReg1_obj;
+    Fault_StatusReg2  faultStatusReg2_obj; 
+	
+	  Drv_CtrlReg drvCtrl_obj; 
     Drv_GateLS drvGateLS_obj;
     Drv_GateHS drvGateHS_obj;
     
-    Fault_StatusReg1  faultStatusReg1_obj;
-    Fault_StatusReg2  faultStatusReg2_obj; 
-    
-    Drv_CtrlReg drvCtrl_obj;
+    Drv_OCP drvOcp_obj;
+	  Drv_CSA drvCsa_obj;
+	  Drv_Cfg drvCfg_obj; 
 }Stru_DRV83XX;        
 extern Stru_DRV83XX stru_DRV8323Obj;
  
@@ -348,18 +347,8 @@ typedef struct
 {
    // Driver Control Register (address = 0x02h)
    uint8_t PWM_MODE;
-    
-   // CSA Control Register (DRV8353 and DRV8353R Only) (address = 0x06h)
-   uint8_t SEN_LVL;
-   uint8_t CSA_GAIN;
-   uint8_t VREF_DIV;
-    
-   // OCP Control Register (address = 0x05h)
-   uint8_t VDS_LVL;
-   uint8_t OCP_DEG;
-   uint8_t OCP_MODE;
-   uint8_t DEAD_TIME;
-    
+
+
    //Gate Drive HS Register (address = 0x03h)
    uint8_t IDRIVEP_HS;
    uint8_t IDRIVEN_HS;
@@ -370,7 +359,20 @@ typedef struct
    uint8_t IDRIVEP_LS;
    uint8_t TDRIVE;
    uint8_t CBC;
-   
+	 
+   // OCP Control Register (address = 0x05h)
+   uint8_t VDS_LVL;
+   uint8_t OCP_DEG;
+   uint8_t OCP_MODE;
+   uint8_t DEAD_TIME;
+    
+   // CSA Control Register (DRV8353 and DRV8353R Only) (address = 0x06h)
+   uint8_t SEN_LVL;
+   uint8_t CSA_GAIN;
+   uint8_t VREF_DIV;
+   uint8_t CSA_CAL_A;
+	 uint8_t CSA_CAL_B;
+   uint8_t CSA_CAL_C;
 } StruDRV83XXCfgPara;
  
  
@@ -380,13 +382,16 @@ int DRV83XX_updateCfgPara(Stru_DRV83XX *stru_DRV83xxObj, StruDRV83XXCfgPara stru
 void DRV83XX_read_ALLReg(Stru_DRV83XX *stru_DRV83xxObj);
 void DRV83XX_read_FaultStatusReg1(Stru_DRV83XX *stru_DRV83xxObj);
 void DRV83XX_read_FaultStatusReg2(Stru_DRV83XX *stru_DRV83xxObj);
- 
- 
+int DRV8323_COAST_Disable(Stru_DRV83XX *stru_DRV83xxObj);
+int DRV8323_COAST_enable(Stru_DRV83XX *stru_DRV83xxObj);
+int DRV8323_CurrentCAL_enable(Stru_DRV83XX *stru_DRV83xxObj);
+int DRV8323_CurrentCAL_disable(Stru_DRV83XX *stru_DRV83xxObj);
  
 #ifdef _cplusplus
 }
 #endif
  
  
-#endif  /* DRV835X_H */
+#endif  /* DRV83XX_H */
+
 
