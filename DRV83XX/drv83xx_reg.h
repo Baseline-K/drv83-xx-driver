@@ -1,14 +1,14 @@
 /* USER CODE BEGIN Header */
 /**
  ******************************************************************************
- * File Name          :  drv_DRV83XX.h
+ * File Name          :  drv_DRV83XX.c
  * Description        :  DRV83XX driver 
  ******************************************************************************
  * @attention
  *
 * COPYRIGHT:    Copyright (c) 2025
-* CREATED BY:   
-* DATE:         January 04th, 2025
+* CREATED BY:   Baseline
+* DATE:         October 22th, 2025
  ******************************************************************************
  */
 /* USER CODE END Header */
@@ -230,17 +230,17 @@ extern "C"
 	                                       also automatically sets the LS_REF bit to 1 */
 	 
 	#define VREF_DIV_1          0x0     /// Amplifier reference voltage is VREV/1
-	#define VREF_DIV_2          0x1     /// Default :Amplifier reference voltage is VREV/2
+	#define VREF_DIV_2          0x1     /// Default : Amplifier reference voltage is VREV/2
 	
 	#define LS_REF_SHtoSP       0x0     ///VDS_OCP for the low-side MOSFET is measured across SHx to SPx
 	#define LS_REF_SHtoSN       0x1     
 	
 	#define CSA_GAIN_5          0x0     /// Current sensor gain
 	#define CSA_GAIN_10         0x1
-	#define CSA_GAIN_20         0x2
+	#define CSA_GAIN_20         0x2     /// Default : 
 	#define CSA_GAIN_40         0x3
 	 
-	#define DIS_SEN_EN          0x0     /// Overcurrent Fault
+	#define DIS_SEN_EN          0x0     /// Sense over current fault is enabled
 	#define DIS_SEN_DIS         0x1
 	
 	#define CSA_CAL_A_DIS       0x0        
@@ -268,6 +268,7 @@ extern "C"
 #endif
  
  
-#endif  /* __DRV_DRV835X_REG_H */
+#endif  /* __DRV_DRV83XX_REG_H */
+
 
 
