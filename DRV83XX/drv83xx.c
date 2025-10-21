@@ -7,8 +7,8 @@
  * @attention
  *
 * COPYRIGHT:    Copyright (c) 2025
-* CREATED BY:   ming fei.tang
-* DATE:         January 04th, 2025
+* CREATED BY:   Baseline
+* DATE:         October 22th, 2025
  ******************************************************************************
  */
 /* USER CODE END Header */
@@ -42,16 +42,6 @@ extern SPI_HandleTypeDef        hspi2;
 #define DRV835X_ENABLE_LOW      HAL_GPIO_WritePin(DRV8323_EN_GPIO_Port,DRV8323_EN_Pin,GPIO_PIN_RESET)
 #define DRV835X_ENABLE_HIGH     HAL_GPIO_WritePin(DRV8323_EN_GPIO_Port,DRV8323_EN_Pin,GPIO_PIN_SET)
  
-// DRV8353 PWML PIN: INLA INLB INLC 
-/*
-   Low-side gate driver control input. This pin controls the output of the low-side gate driver.
-*/
-#define DRV835X_PWM1L_LOW        HAL_GPIO_WritePin(GPIOA,GPIO_PIN_8,GPIO_PIN_RESET)
-#define DRV835X_PWM1L_HIGH       HAL_GPIO_WritePin(GPIOA,GPIO_PIN_8,GPIO_PIN_SET)
-#define DRV835X_PWM2L_LOW        HAL_GPIO_WritePin(GPIOA,GPIO_PIN_9,GPIO_PIN_RESET)
-#define DRV835X_PWM2L_HIGH       HAL_GPIO_WritePin(GPIOA,GPIO_PIN_9,GPIO_PIN_SET)
-#define DRV835X_PWM3L_LOW        HAL_GPIO_WritePin(GPIOA,GPIO_PIN_10,GPIO_PIN_RESET)
-#define DRV835X_PWM3L_HIGH       HAL_GPIO_WritePin(GPIOA,GPIO_PIN_10,GPIO_PIN_SET)
 
 
 static int spi_transmit(uint16_t data) {
@@ -117,18 +107,7 @@ StruDRV83XXCfgPara stru_config =
 {
     // Driver Control Register (address = 0x02h)
    .PWM_MODE = PWM_MODE_3X,
-    
-    // CSA Control Register (DRV8353 and DRV8353R Only) (address = 0x06h)
-#ifdef HAS_CSA_Control_Fields
-   .SEN_LVL = SEN_OCP_LVL_0_25,   //  00b = Sense OCP 0.25 V
-   .CSA_GAIN = CSA_GAIN_40,   //  01b = 10-V/V shunt amplifier gain
-   .VREF_DIV = VREF_DIV_2,    //  1b = Sense amplifier reference voltage is VREF divided by 2
-#endif    
-    // OCP Control Register (address = 0x05h)
-   .VDS_LVL =  VDS_OCP_LVL_0_94,
-   .OCP_DEG =  OCP_DEG_6US,
-   .OCP_MODE = OCP_Mode_REPORT,
-   .DEAD_TIME = DEADTIME_400NS,
+
     
    //Gate Drive HS Register (address = 0x03h)
    .IDRIVEP_HS = IDRIVEP_HS_1000MA,
@@ -141,6 +120,23 @@ StruDRV83XXCfgPara stru_config =
    .TDRIVE = TDRIVE_4000NS,
    .CBC = PWM_GIVER_ENABLE,  // 1b = For VDS_OCP and SEN_OCP, the fault is cleared when
                              // a new PWM input is given or after tRETRY
+	
+    // OCP Control Register (address = 0x05h)
+   .VDS_LVL =  VDS_OCP_LVL_0_94,
+   .OCP_DEG =  OCP_DEG_6US,
+   .OCP_MODE = OCP_Mode_REPORT,
+   .DEAD_TIME = DEADTIME_400NS,
+	    
+    // CSA Control Register (DRV8353 and DRV8353R Only) (address = 0x06h)
+#ifdef HAS_CSA_Control_Fields
+   .SEN_LVL = SEN_OCP_LVL_0_25,   //  00b = Sense OCP 0.25 V
+   .CSA_GAIN = CSA_GAIN_40,   //  03b = 40-V/V shunt amplifier gain
+   .VREF_DIV = VREF_DIV_2,    //  1b = Sense amplifier reference voltage is VREF divided by 2
+	 .CSA_CAL_A = CSA_CAL_A_DIS,
+	 .CSA_CAL_B = CSA_CAL_B_DIS,
+	 .CSA_CAL_C = CSA_CAL_C_DIS,
+	  
+#endif    
 };
  
 /* Private function prototypes -----------------------------------------------*/
@@ -153,29 +149,23 @@ void DRV83XX_Init( void )
     Delay_ms(10);
     DRV835X_ENABLE_HIGH;
     Delay_ms(10);
-    
-    // SET PWML to low
-    DRV835X_PWM1L_LOW;
-		DRV835X_PWM2L_LOW;
-		DRV835X_PWM3L_LOW;
-    Delay_ms(10);
-    
 
     if(0 != DRV83XX_updateCfgPara(&stru_DRV8323Obj, stru_config))
 		{
 #ifdef DEBUG
 			DEBUG_OUT("DRV83XX write reg failed\n");
 #endif
-			
 		}
+	  Delay_ms(100);
 		DRV83XX_read_ALLReg(&stru_DRV8323Obj);
+
 }
  
-int Status;
+
 int DRV83XX_updateCfgPara(Stru_DRV83XX *stru_DRV83xxObj, StruDRV83XXCfgPara stru_config)
 {
+    int Status;
     uint16_t data;
- 
     // Driver Control Register (address = 0x02h)
     stru_DRV83xxObj->drvCtrl_obj.ctrlRegObj.PWM_MODE  = stru_config.PWM_MODE;
     data = stru_DRV83xxObj->drvCtrl_obj.data;
@@ -204,44 +194,21 @@ int DRV83XX_updateCfgPara(Stru_DRV83XX *stru_DRV83xxObj, StruDRV83XXCfgPara stru
     data = stru_DRV83xxObj->drvOcp_obj.data;
     Status = Status | write_reg( OCPCR, data);
  
-    // CSA Control Register (DRV8353 and DRV8353R Only) (address = 0x06h)
+ 
+	    // CSA Control Register (DRV8353 and DRV8353R Only) (address = 0x06h)
 #ifdef HAS_CSA_Control_Fields
     stru_DRV83xxObj->drvCsa_obj.csaObj.SEN_LVL  = stru_config.SEN_LVL;
     stru_DRV83xxObj->drvCsa_obj.csaObj.CSA_GAIN = stru_config.CSA_GAIN;
     stru_DRV83xxObj->drvCsa_obj.csaObj.VREF_DIV = stru_config.VREF_DIV;
-		data = stru_DRV83xxObj->drvCtrl_obj.data;
+		stru_DRV83xxObj->drvCsa_obj.csaObj.CSA_CAL_A = stru_config.CSA_CAL_A;
+		stru_DRV83xxObj->drvCsa_obj.csaObj.CSA_CAL_B = stru_config.CSA_CAL_B;
+		stru_DRV83xxObj->drvCsa_obj.csaObj.CSA_CAL_C = stru_config.CSA_CAL_C;
+		data = stru_DRV83xxObj->drvCsa_obj.data;
     Status = Status | write_reg( CSACR, data);
 #endif   
 
     return Status;
-
 } 
-
-void DRV83XX_read_ALLReg(Stru_DRV83XX *stru_DRV83xxObj)
-{
-    stru_DRV83xxObj->drvCtrl_obj.data = read_reg( DCR );
-    stru_DRV83xxObj->drvCsa_obj.data = read_reg( CSACR );
-    stru_DRV83xxObj->drvCfg_obj.data = read_reg( DFGCR );
-
-    stru_DRV83xxObj->drvGateHS_obj.data = read_reg( HSR );
-    stru_DRV83xxObj->drvGateLS_obj.data = read_reg( LSR );
-    stru_DRV83xxObj->drvOcp_obj.data = read_reg( OCPCR );
-
-    stru_DRV83xxObj->faultStatusReg1_obj.data = read_reg( FSR1 );
-    stru_DRV83xxObj->faultStatusReg2_obj.data = read_reg( FSR2 );
-}
- 
-void DRV83XX_read_FaultStatusReg1(Stru_DRV83XX *stru_DRV83xxObj)
-{
-    stru_DRV83xxObj -> faultStatusReg1_obj .data = read_reg( FSR1 );
-}
- 
-void DRV83XX_read_FaultStatusReg2(Stru_DRV83XX *stru_DRV83xxObj)
-{
-    stru_DRV83xxObj -> faultStatusReg2_obj.data = read_reg( FSR2 );
-}
- 
-
 
 static uint16_t read_reg(uint16_t address)
 {
@@ -259,9 +226,11 @@ static uint16_t read_reg(uint16_t address)
     return (data_response & 0x7FF);
 }
  
+
 static int write_reg(uint16_t address, uint16_t data)
 {
     Input_WrReg stru_Input_WrRegObj;
+    uint16_t data_response;
     stru_Input_WrRegObj.inputRegObj.WR =  W_MODE;
     stru_Input_WrRegObj.inputRegObj.ADDRESS = address;
     stru_Input_WrRegObj.inputRegObj.DATA = data;
@@ -271,7 +240,8 @@ static int write_reg(uint16_t address, uint16_t data)
 		spi_transmit(data);
 		DRV835X_CS_DIS;
 		Delay_us(Drv83xx_Commu_delayus);
-		if(read_reg(address) != (data & 0x7FF))
+	  data_response = read_reg(address);
+		if(data_response != (data & 0x7FF))
 		{
 			 return -1;
 		} 
@@ -280,5 +250,62 @@ static int write_reg(uint16_t address, uint16_t data)
 }
  
 
+void DRV83XX_read_ALLReg(Stru_DRV83XX *stru_DRV83xxObj)
+{
+	  stru_DRV83xxObj->faultStatusReg1_obj.data = read_reg( FSR1 );
+    stru_DRV83xxObj->faultStatusReg2_obj.data = read_reg( FSR2 );
+	
+    stru_DRV83xxObj->drvCtrl_obj.data = read_reg( DCR );
+	  stru_DRV83xxObj->drvGateHS_obj.data = read_reg( HSR );
+    stru_DRV83xxObj->drvGateLS_obj.data = read_reg( LSR );
+	
+    stru_DRV83xxObj->drvOcp_obj.data = read_reg( OCPCR );
+    stru_DRV83xxObj->drvCsa_obj.data = read_reg( CSACR );
+    stru_DRV83xxObj->drvCfg_obj.data = read_reg( DFGCR );
+}
+ 
+void DRV83XX_read_FaultStatusReg1(Stru_DRV83XX *stru_DRV83xxObj)
+{
+    stru_DRV83xxObj -> faultStatusReg1_obj .data = read_reg( FSR1 );
+}
+ 
+void DRV83XX_read_FaultStatusReg2(Stru_DRV83XX *stru_DRV83xxObj)
+{
+    stru_DRV83xxObj -> faultStatusReg2_obj.data = read_reg( FSR2 );
+}
+ 
+int DRV8323_COAST_Disable(Stru_DRV83XX *stru_DRV83xxObj)
+{
+		stru_DRV83xxObj->drvCtrl_obj.data = read_reg(DCR);
+	  stru_DRV83xxObj->drvCtrl_obj.ctrlRegObj.COAST  = COAST_DIS;
+    return write_reg(DCR, stru_DRV83xxObj->drvCtrl_obj.data);
+}
+
+int DRV8323_COAST_enable(Stru_DRV83XX *stru_DRV83xxObj)
+{
+	  stru_DRV83xxObj->drvCtrl_obj.data = read_reg(DCR);
+	  stru_DRV83xxObj->drvCtrl_obj.ctrlRegObj.COAST  = COAST_EN;
+    return write_reg(DCR, stru_DRV83xxObj->drvCtrl_obj.data);
+}
+
+int DRV8323_CurrentCAL_enable(Stru_DRV83XX *stru_DRV83xxObj)
+{
+		stru_DRV83xxObj->drvCsa_obj.data = read_reg(CSACR);
+		stru_DRV83xxObj->drvCsa_obj.csaObj.CSA_CAL_A = CSA_CAL_A_EN;
+		stru_DRV83xxObj->drvCsa_obj.csaObj.CSA_CAL_B = CSA_CAL_B_EN;
+		stru_DRV83xxObj->drvCsa_obj.csaObj.CSA_CAL_C = CSA_CAL_C_EN;
+    return write_reg(DCR, stru_DRV83xxObj->drvCtrl_obj.data);
+}
+
+int DRV8323_CurrentCAL_disable(Stru_DRV83XX *stru_DRV83xxObj)
+{
+		stru_DRV83xxObj->drvCsa_obj.data = read_reg(CSACR);
+		stru_DRV83xxObj->drvCsa_obj.csaObj.CSA_CAL_A = CSA_CAL_A_DIS;
+		stru_DRV83xxObj->drvCsa_obj.csaObj.CSA_CAL_B = CSA_CAL_B_DIS;
+		stru_DRV83xxObj->drvCsa_obj.csaObj.CSA_CAL_C = CSA_CAL_C_DIS;
+		return write_reg(DCR, stru_DRV83xxObj->drvCtrl_obj.data);
+}
+
 /* End of this file */
+ 
  
